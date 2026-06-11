@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!--  ===== EXPANDED VIEW =====  -->
+    <LinearLayout
+        android:id="@+id/expandedRoot"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:background="@drawable/bg_floating_window"
+        android:elevation="12dp"
+        android:clipToOutline="true"
+        android:visibility="visible">
+
+        <!-- Minimalist Header / Drag Bar -->
+        <RelativeLayout
+            android:id="@+id/dragHandle"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="8dp">
+
+            <View
+                android:layout_width="40dp"
+                android:layout_height="4dp"
+                android:layout_centerInParent="true"
+                android:background="#40FFFFFF"
+                android:backgroundTint="#40FFFFFF"
+                android:alpha="0.5"/>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_alignParentEnd="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/btnPaste"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:src="@android:drawable/ic_menu_edit"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:tint="#00E5FF"
+                    android:padding="6dp"
+                    android:scaleType="centerInside"
+                    android:contentDescription="Capture Current" />
+
+                <ImageButton
+                    android:id="@+id/minimizeButton"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:src="@drawable/ic_minimize"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:tint="#FFFFFF"
+                    android:padding="6dp"
+                    android:scaleType="centerInside" />
+
+                <ImageButton
+                    android:id="@+id/closeButton"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:src="@drawable/ic_close"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:tint="#FF5252"
+                    android:padding="6dp"
+                    android:scaleType="centerInside" />
+            </LinearLayout>
+        </RelativeLayout>
+
+        <!-- Divider -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:background="#20FFFFFF" />
+
+        <!-- Clipboard List -->
+        <ListView
+            android:id="@+id/historyListView"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@android:color/transparent"
+            android:divider="#10FFFFFF"
+            android:dividerHeight="1dp"
+            android:paddingHorizontal="4dp"
+            android:scrollbars="none" />
+
+        <!-- Resize Handle (Corner) -->
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="24dp">
+            <TextView
+                android:id="@+id/resizeHandle"
+                android:layout_width="40dp"
+                android:layout_height="match_parent"
+                android:layout_alignParentEnd="true"
+                android:text="◢"
+                android:gravity="center"
+                android:textColor="#30FFFFFF"
+                android:textSize="14sp" />
+        </RelativeLayout>
+    </LinearLayout>
+
+    <!--  ===== MINIMIZED ICON =====  -->
+    <ImageButton
+        android:id="@+id/minimizedIcon"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:src="@drawable/ic_logo"
+        android:background="@drawable/bg_floating_window"
+        android:tint="#00E5FF"
+        android:padding="14dp"
+        android:scaleType="centerInside"
+        android:visibility="gone"
+        android:elevation="15dp" />
+
+</FrameLayout>
