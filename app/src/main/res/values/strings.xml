@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">ClipboardManager</string>
+    <string name="accessibility_description">Monitors clipboard changes to show history in a floating window.</string>
+    <string name="copy">Copy</string>
+    <string name="share">Share</string>
+    <string name="delete">Delete</string>
+</resources>
