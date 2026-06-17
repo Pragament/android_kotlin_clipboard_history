@@ -59,5 +59,24 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Floating overlay for saved text"/>
         </service>
 
+        <!-- Home Screen Widget -->
+        <receiver
+            android:name="com.example.clipboardmanager.ClipboardWidgetProvider"
+            android:exported="false"
+            android:label="Clipboard History Widget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.example.clipboardmanager.ACTION_COPY" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/clipboard_widget_info" />
+        </receiver>
+
+        <service
+            android:name="com.example.clipboardmanager.ClipboardWidgetService"
+            android:permission="android.permission.BIND_REMOTEVIEWS"
+            android:exported="false" />
+
     </application>
 </manifest>

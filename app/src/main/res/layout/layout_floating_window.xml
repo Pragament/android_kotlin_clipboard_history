@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -12,7 +13,8 @@
         android:background="@drawable/bg_floating_window"
         android:elevation="12dp"
         android:clipToOutline="true"
-        android:visibility="visible">
+        android:visibility="visible"
+        tools:targetApi="s">
 
         <!-- Minimalist Header / Drag Bar -->
         <RelativeLayout
@@ -46,7 +48,8 @@
                     android:tint="#00E5FF"
                     android:padding="6dp"
                     android:scaleType="centerInside"
-                    android:contentDescription="Capture Current" />
+                    android:contentDescription="@string/capture_current"
+                    tools:ignore="UseAppTint" />
 
                 <ImageButton
                     android:id="@+id/minimizeButton"
@@ -56,7 +59,9 @@
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:tint="#FFFFFF"
                     android:padding="6dp"
-                    android:scaleType="centerInside" />
+                    android:scaleType="centerInside"
+                    android:contentDescription="@string/minimize"
+                    tools:ignore="UseAppTint" />
 
                 <ImageButton
                     android:id="@+id/closeButton"
@@ -66,7 +71,9 @@
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:tint="#FF5252"
                     android:padding="6dp"
-                    android:scaleType="centerInside" />
+                    android:scaleType="centerInside"
+                    android:contentDescription="@string/close"
+                    tools:ignore="UseAppTint" />
             </LinearLayout>
         </RelativeLayout>
 
@@ -77,16 +84,31 @@
             android:background="#20FFFFFF" />
 
         <!-- Clipboard List -->
-        <ListView
-            android:id="@+id/historyListView"
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:background="@android:color/transparent"
-            android:divider="#10FFFFFF"
-            android:dividerHeight="1dp"
-            android:paddingHorizontal="4dp"
-            android:scrollbars="none" />
+            android:layout_weight="1">
+
+            <ListView
+                android:id="@+id/historyListView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@android:color/transparent"
+                android:divider="#10FFFFFF"
+                android:dividerHeight="1dp"
+                android:paddingHorizontal="4dp"
+                android:scrollbars="none" />
+
+            <TextView
+                android:id="@+id/emptyView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:text="@string/history_empty"
+                android:textColor="#40FFFFFF"
+                android:textSize="12sp"
+                android:visibility="gone" />
+        </FrameLayout>
 
         <!-- Resize Handle (Corner) -->
         <RelativeLayout
@@ -97,7 +119,7 @@
                 android:layout_width="40dp"
                 android:layout_height="match_parent"
                 android:layout_alignParentEnd="true"
-                android:text="◢"
+                android:text="@string/resize_handle_symbol"
                 android:gravity="center"
                 android:textColor="#30FFFFFF"
                 android:textSize="14sp" />
@@ -115,6 +137,8 @@
         android:padding="14dp"
         android:scaleType="centerInside"
         android:visibility="gone"
-        android:elevation="15dp" />
+        android:elevation="15dp"
+        android:contentDescription="@string/app_name"
+        tools:ignore="UseAppTint" />
 
 </FrameLayout>
