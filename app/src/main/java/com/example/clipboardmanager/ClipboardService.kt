@@ -156,8 +156,10 @@ class ClipboardService : Service() {
             minimizedIcon = floatingView?.findViewById(R.id.minimizedIcon)
 
             val listView = floatingView?.findViewById<ListView>(R.id.historyListView)
+            val emptyView = floatingView?.findViewById<View>(R.id.emptyView)
             adapter = ClipboardAdapter()
             listView?.adapter = adapter
+            listView?.emptyView = emptyView
 
             // --- SYNC ON LIST TOUCH ---
             listView?.setOnTouchListener { _, event ->
