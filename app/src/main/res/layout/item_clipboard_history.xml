@@ -42,6 +42,18 @@
             android:orientation="horizontal">
 
             <ImageButton
+                android:id="@+id/buttonFavorite"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:src="@drawable/ic_star_border"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:tint="#00E5FF"
+                android:padding="8dp"
+                android:scaleType="centerInside"
+                android:contentDescription="@string/favorite"
+                tools:ignore="UseAppTint" />
+
+            <ImageButton
                 android:id="@+id/buttonCopy"
                 android:layout_width="32dp"
                 android:layout_height="32dp"

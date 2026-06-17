@@ -34,6 +34,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -75,10 +78,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun ClipboardManagerScreen() {
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE) }
-    var hasOverlayPermission by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
     var showPermissionDialog by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
+    var editingItem by remember { mutableStateOf<ClipboardHistoryManager.ClipItem?>(null) }
 
     // Observe history directly from the Flow for instant, reactive updates
     val history by ClipboardHistoryManager.historyFlow.collectAsStateWithLifecycle()
@@ -88,8 +90,7 @@ fun ClipboardManagerScreen() {
         ClipboardHistoryManager.getHistory(context)
     }
 
-    // Still sync with broadcast for cross-component triggers if necessary, 
-    // although flow handles internal changes.
+    // Synchronize with broadcast
     DisposableEffect(Unit) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
@@ -109,24 +110,10 @@ fun ClipboardManagerScreen() {
         onDispose { context.unregisterReceiver(receiver) }
     }
 
-    // Check for first launch and permission on start
-    LaunchedEffect(Unit) {
-        val setupComplete = prefs.getBoolean("setup_complete", false)
-        if (!hasOverlayPermission && !setupComplete) {
-            showPermissionDialog = true
-        }
-    }
-
     val lifecycleOwner = LocalContext.current as LifecycleOwner
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                val granted = Settings.canDrawOverlays(context)
-                hasOverlayPermission = granted
-                if (granted) {
-                    prefs.edit().putBoolean("setup_complete", true).apply()
-                    showPermissionDialog = false
-                }
                 // Refresh on resume to ensure we are in sync with background changes
                 ClipboardHistoryManager.getHistory(context)
             }
@@ -147,6 +134,7 @@ fun ClipboardManagerScreen() {
                         Uri.parse("package:${context.packageName}")
                     )
                     context.startActivity(intent)
+                    showPermissionDialog = false
                 }) {
                     Text(stringResource(R.string.overlay_permission_button), color = NeonCyan)
                 }
@@ -183,6 +171,43 @@ fun ClipboardManagerScreen() {
             shape = RoundedCornerShape(24.dp)
         )
     }
+    
+    if (editingItem != null) {
+        var text by remember { mutableStateOf(editingItem?.text ?: "") }
+        AlertDialog(
+            onDismissRequest = { editingItem = null },
+            title = { Text(stringResource(R.string.edit_entry), color = Color.White) },
+            text = {
+                TextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    colors = TextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedContainerColor = GlassWhite,
+                        unfocusedContainerColor = GlassWhite.copy(alpha = 0.05f)
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    editingItem?.let {
+                        ClipboardHistoryManager.updateItemText(context, it.id, text)
+                    }
+                    editingItem = null
+                }) {
+                    Text(stringResource(R.string.save), color = NeonCyan)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingItem = null }) {
+                    Text(stringResource(R.string.cancel), color = Color.White)
+                }
+            },
+            containerColor = DarkBg,
+            shape = RoundedCornerShape(24.dp)
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -212,24 +237,12 @@ fun ClipboardManagerScreen() {
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        if (!hasOverlayPermission) {
-            PermissionCard {
-                val intent = Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:${context.packageName}")
-                )
-                context.startActivity(intent)
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-        } else {
-            ActionButtons(context) {
-                if (!Settings.canDrawOverlays(context)) {
-                    hasOverlayPermission = false
-                    showPermissionDialog = true
-                }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
+        // Optional Floating Window Control
+        ActionButtons(context) {
+            showPermissionDialog = true
         }
+        
+        Spacer(modifier = Modifier.height(24.dp))
         
         // History Section Header
         Row(
@@ -266,7 +279,7 @@ fun ClipboardManagerScreen() {
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(history, key = { it.id }) { item ->
-                        HistoryItemView(item, context)
+                        HistoryItemView(item, context, onEdit = { editingItem = item })
                     }
                 }
             }
@@ -281,20 +294,33 @@ fun ClipboardManagerScreen() {
 }
 
 @Composable
-fun HistoryItemView(item: ClipboardHistoryManager.ClipItem, context: Context) {
+fun HistoryItemView(item: ClipboardHistoryManager.ClipItem, context: Context, onEdit: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = GlassWhite.copy(alpha = 0.1f)),
         shape = RoundedCornerShape(16.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = item.text,
-                color = Color.White,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 3,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = item.text,
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 3,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = {
+                    ClipboardHistoryManager.toggleFavorite(context, item.id)
+                }) {
+                    Icon(
+                        if (item.isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
+                        contentDescription = "Favorite",
+                        tint = if (item.isFavorite) NeonCyan else Color.White.copy(alpha = 0.4f),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -307,6 +333,9 @@ fun HistoryItemView(item: ClipboardHistoryManager.ClipItem, context: Context) {
                     style = MaterialTheme.typography.labelSmall
                 )
                 Row {
+                    IconButton(onClick = onEdit) {
+                        Icon(Icons.Default.Edit, contentDescription = "Edit", tint = NeonCyan, modifier = Modifier.size(18.dp))
+                    }
                     IconButton(onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         clipboard.setPrimaryClip(ClipData.newPlainText("Copied", item.text))
@@ -337,43 +366,6 @@ fun HistoryItemView(item: ClipboardHistoryManager.ClipItem, context: Context) {
 }
 
 @Composable
-fun PermissionCard(onGrant: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = GlassWhite),
-        shape = RoundedCornerShape(24.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                "OVERLAY REQUIRED",
-                color = NeonRed,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 2.sp
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                "Needed to display the floating window over other applications.",
-                color = Color.White.copy(alpha = 0.6f),
-                style = MaterialTheme.typography.bodySmall,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(24.dp))
-            Button(
-                onClick = onGrant,
-                colors = ButtonDefaults.buttonColors(containerColor = NeonRed),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("GRANT PERMISSION", fontWeight = FontWeight.Black)
-            }
-        }
-    }
-}
-
-@Composable
 fun ActionButtons(context: android.content.Context, onPermissionMissing: () -> Unit = {}) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Button(
@@ -397,7 +389,7 @@ fun ActionButtons(context: android.content.Context, onPermissionMissing: () -> U
             shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(containerColor = NeonCyan)
         ) {
-            Text("LAUNCH INTERFACE", color = Color.Black, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Text("LAUNCH FLOATING INTERFACE", color = Color.Black, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -432,7 +424,7 @@ fun InfoCard() {
             Spacer(modifier = Modifier.height(8.dp))
             InstructionItem("1. LONG-PRESS text in any application")
             InstructionItem("2. SELECT 'Copy & Save' or 'Share'")
-            InstructionItem("3. ACCESS floating window for management")
+            InstructionItem("3. ACCESS history via app or floating window")
         }
     }
 }

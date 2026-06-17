@@ -35,6 +35,9 @@ class ClipboardService : Service() {
     private var lastY = 150
     private var expandedWidth = 0
     private var expandedHeight = 0
+    
+    private var lastCapturedText: String? = null
+    private var lastCaptureTime: Long = 0
 
     private val refreshHandler = Handler(Looper.getMainLooper())
     private val autoRefreshRunnable = object : Runnable {
@@ -218,7 +221,13 @@ class ClipboardService : Service() {
                     if (clipData != null && clipData.itemCount > 0) {
                         val text = clipData.getItemAt(0).text?.toString()
                         if (!text.isNullOrBlank()) {
-                            saveCapturedText(text, silent)
+                            val currentTime = System.currentTimeMillis()
+                            // Debounce: Skip if same text captured within 2 seconds
+                            if (text != lastCapturedText || currentTime - lastCaptureTime > 2000) {
+                                lastCapturedText = text
+                                lastCaptureTime = currentTime
+                                saveCapturedText(text, silent)
+                            }
                         }
                     }
                 } catch (e: Exception) {
@@ -365,6 +374,15 @@ class ClipboardService : Service() {
             val item = getItem(position)
             view.findViewById<TextView>(R.id.textViewMessage).text = item.text
             view.findViewById<TextView>(R.id.textViewTime).text = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(item.timestamp))
+            
+            val btnFavorite = view.findViewById<ImageButton>(R.id.buttonFavorite)
+            btnFavorite.setImageResource(if (item.isFavorite) R.drawable.ic_star else R.drawable.ic_star_border)
+            btnFavorite.setOnClickListener {
+                ClipboardHistoryManager.toggleFavorite(this@ClipboardService, item.id)
+                // Refresh local list to update UI immediately
+                refreshHistory()
+            }
+
             view.findViewById<ImageButton>(R.id.buttonCopy).setOnClickListener {
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("Copied", item.text))

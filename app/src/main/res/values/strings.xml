@@ -14,7 +14,11 @@
     <string name="cancel">Cancel</string>
     <string name="clear_history">Clear All History</string>
     <string name="clear_history_confirm_title">Clear History?</string>
-    <string name="clear_history_confirm_message">Are you sure you want to delete all clipboard history? This action cannot be undone.</string>
+    <string name="clear_history_confirm_message">Are you sure you want to delete all non-favorite clipboard history? Favorite items will be preserved.</string>
     <string name="history_empty">No clipboard history available.</string>
     <string name="widget_title">Clipboard X</string>
+    <string name="edit_entry">Edit Entry</string>
+    <string name="save">Save</string>
+    <string name="favorite">Favorite</string>
+    <string name="edit">Edit</string>
 </resources>
