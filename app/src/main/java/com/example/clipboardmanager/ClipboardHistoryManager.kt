@@ -13,7 +13,12 @@ object ClipboardHistoryManager {
     private const val PREFS_NAME = "clipboard_prefs"
     private const val HISTORY_KEY = "history"
 
-    data class ClipItem(val id: String, val text: String, val timestamp: Long)
+    data class ClipItem(
+        val id: String,
+        val text: String,
+        val timestamp: Long,
+        val isFavorite: Boolean = false
+    )
 
     private val _historyFlow = MutableStateFlow<List<ClipItem>>(emptyList())
     val historyFlow: StateFlow<List<ClipItem>> = _historyFlow.asStateFlow()
@@ -31,13 +36,14 @@ object ClipboardHistoryManager {
                 history.add(ClipItem(
                     obj.getString("id"),
                     obj.getString("text"),
-                    obj.getLong("timestamp")
+                    obj.getLong("timestamp"),
+                    obj.optBoolean("isFavorite", false)
                 ))
             }
         } catch (e: Exception) {
             Log.e("HistoryManager", "Error loading history", e)
         }
-        val sortedList = history.sortedByDescending { it.timestamp }
+        val sortedList = history.sortedWith(compareByDescending<ClipItem> { it.isFavorite }.thenByDescending { it.timestamp })
         
         // Update flow if this is the first load or if we want to ensure sync
         if (!isInitialized) {
@@ -53,10 +59,22 @@ object ClipboardHistoryManager {
         
         val history = getHistory(context).toMutableList()
         
-        // Duplicate check (against newest)
-        if (history.isNotEmpty() && history[0].text == text) {
-            Log.d("HistoryManager", "Duplicate text ignored")
-            return false
+        // Find if this text already exists in the history
+        val existingItem = history.find { it.text == text }
+        
+        if (existingItem != null) {
+            // DEBOUNCE: If the item was updated/added in the last 2 seconds, ignore it
+            // This prevents duplicate triggers from multiple sources or loops
+            if (System.currentTimeMillis() - existingItem.timestamp < 2000) {
+                return false
+            }
+            
+            // Move existing item to top category (by updating its timestamp)
+            val updatedItem = existingItem.copy(timestamp = System.currentTimeMillis())
+            history.remove(existingItem)
+            history.add(0, updatedItem)
+            saveHistory(context, history)
+            return true
         }
 
         val newItem = ClipItem(UUID.randomUUID().toString(), text, System.currentTimeMillis())
@@ -66,6 +84,27 @@ object ClipboardHistoryManager {
         return true
     }
 
+    fun toggleFavorite(context: Context, itemId: String) {
+        val history = getHistory(context).toMutableList()
+        val index = history.indexOfFirst { it.id == itemId }
+        if (index != -1) {
+            val item = history[index]
+            history[index] = item.copy(isFavorite = !item.isFavorite)
+            saveHistory(context, history)
+        }
+    }
+
+    fun updateItemText(context: Context, itemId: String, newText: String) {
+        if (newText.isBlank()) return
+        val history = getHistory(context).toMutableList()
+        val index = history.indexOfFirst { it.id == itemId }
+        if (index != -1) {
+            val item = history[index]
+            history[index] = item.copy(text = newText)
+            saveHistory(context, history)
+        }
+    }
+
     fun saveHistory(context: Context, history: List<ClipItem>) {
         val array = JSONArray()
         for (item in history) {
@@ -73,6 +112,7 @@ object ClipboardHistoryManager {
             obj.put("id", item.id)
             obj.put("text", item.text)
             obj.put("timestamp", item.timestamp)
+            obj.put("isFavorite", item.isFavorite)
             array.put(obj)
         }
         
@@ -82,7 +122,7 @@ object ClipboardHistoryManager {
             .commit()
 
         // Update the Flow immediately for instant UI updates in the same process
-        _historyFlow.value = history.sortedByDescending { it.timestamp }
+        _historyFlow.value = history.sortedWith(compareByDescending<ClipItem> { it.isFavorite }.thenByDescending { it.timestamp })
             
         // Still send broadcast for components that might rely on it or for cross-process if needed
         val intent = android.content.Intent("com.example.clipboardmanager.REFRESH_HISTORY")
@@ -94,18 +134,9 @@ object ClipboardHistoryManager {
     }
 
     fun clearHistory(context: Context) {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .remove(HISTORY_KEY)
-            .commit()
-            
-        _historyFlow.value = emptyList()
-            
-        val intent = android.content.Intent("com.example.clipboardmanager.REFRESH_HISTORY")
-        intent.setPackage(context.packageName)
-        context.sendBroadcast(intent)
-
-        // Update the Home Screen Widget
-        ClipboardWidgetProvider.updateAllWidgets(context)
+        val history = getHistory(context)
+        val favoritesOnly = history.filter { it.isFavorite }
+        
+        saveHistory(context, favoritesOnly)
     }
 }

@@ -35,6 +35,7 @@ class ClipboardRemoteViewsFactory(private val context: Context) : RemoteViewsSer
         val views = RemoteViews(context.packageName, R.layout.widget_item)
         
         views.setTextViewText(R.id.widget_item_text, item.text)
+        views.setViewVisibility(R.id.widget_item_favorite, if (item.isFavorite) android.view.View.VISIBLE else android.view.View.GONE)
         
         val timeStr = SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(Date(item.timestamp))
         views.setTextViewText(R.id.widget_item_time, timeStr)
